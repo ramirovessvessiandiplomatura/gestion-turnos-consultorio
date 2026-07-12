@@ -1,0 +1,146 @@
+{
+  "name": "📅 Recordatorios Diarios | Dra. Amodeo",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "fa7a3ee6-917f-47ac-a997-4e2665a392f2",
+      "name": "Cron 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Kw60QhCNU6iJRci6Nj6ILmpO1id-sFPJNE0Fs0KzqUs",
+          "mode": "list",
+          "cachedResultName": "Gestión de Turnos Consultorio",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Kw60QhCNU6iJRci6Nj6ILmpO1id-sFPJNE0Fs0KzqUs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1013440626,
+          "mode": "list",
+          "cachedResultName": "Turnos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Kw60QhCNU6iJRci6Nj6ILmpO1id-sFPJNE0Fs0KzqUs/edit#gid=1013440626"
+        },
+        "options": {}
+      },
+      "id": "88aefaf1-ec40-48f3-9a0c-1f2fc0305c39",
+      "name": "Leer Turnos",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Qa9CPNSQYl1g0pZJ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calcular la fecha de MAÑANA en formato YYYY-MM-DD (como está en la planilla)\nconst tomorrow = new Date();\ntomorrow.setDate(tomorrow.getDate() + 1); // ← cambiá a +1 después del test\n\nconst year  = tomorrow.getFullYear();\nconst month = String(tomorrow.getMonth() + 1).padStart(2, '0');\nconst day   = String(tomorrow.getDate()).padStart(2, '0');\nconst tomorrowStr = `${year}-${month}-${day}`; // ej: 2026-07-11\n\nconsole.log('Buscando turnos para:', tomorrowStr);\n\n// Filtrar turnos\nconst items = $input.all();\nconst reminders = [];\n\nfor (const item of items) {\n  const t = item.json;\n\n  if (!t.Email || !t.Fecha) continue;\n\n  const estado = String(t.Estado || '').toLowerCase().trim();\n  if (estado === 'cancelado') continue;\n\n  const fechaStr = String(t.Fecha).trim().substring(0, 10); // toma solo YYYY-MM-DD\n  if (fechaStr === tomorrowStr) {\n    reminders.push({\n      json: {\n        nombre:    t.Nombre_Paciente || 'Paciente',\n        email:     String(t.Email).trim(),\n        fecha:     t.Fecha,\n        hora:      t.Hora || 'A confirmar',\n        servicio:  t.Servicio  || 'Consulta Ginecológica',\n        modalidad: t.Modalidad || 'Presencial',\n        link_meet: t.Link_Meet || '',\n        estado:    t.Estado    || '',\n        id_turno:  t.ID_Turno  || ''\n      }\n    });\n  }\n}\n\nconsole.log(`Recordatorios a enviar: ${reminders.length}`);\nreturn reminders;"
+      },
+      "id": "8a20defa-3b8a-45c6-97fb-bc8c5b679e40",
+      "name": "Filtrar Turnos de Mañana",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=🗓️ Recordatorio de turno – Consultorio Dra. Amodeo",
+        "message": "=<!DOCTYPE html>\n<html lang=\"es\">\n<head><meta charset=\"UTF-8\"></head>\n<body style=\"margin:0; padding:0; background-color:#f0f4f8; font-family: 'Segoe UI', Arial, sans-serif;\">\n  <div style=\"max-width:600px; margin:30px auto; background:#ffffff; border-radius:12px; overflow:hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1);\">\n    \n    <!-- Header -->\n    <div style=\"background: linear-gradient(135deg, #6b48ff 0%, #a855f7 100%); padding:32px 30px; text-align:center;\">\n      <div style=\"font-size:40px; margin-bottom:10px;\">🗓️</div>\n      <h1 style=\"margin:0; color:#ffffff; font-size:24px; font-weight:700;\">Recordatorio de Turno</h1>\n      <p style=\"margin:6px 0 0; color:rgba(255,255,255,0.85); font-size:14px;\">Consultorio Dra. Amodeo · Ginecología</p>\n    </div>\n    \n    <!-- Body -->\n    <div style=\"padding:30px;\">\n      <p style=\"font-size:16px; color:#374151; margin-top:0;\">Hola <strong>{{ $json.nombre }}</strong>,</p>\n      <p style=\"font-size:15px; color:#374151;\">Te recordamos que tenés un turno programado para <strong>mañana</strong>. Te compartimos el resumen:</p>\n      \n      <!-- Info Table -->\n      <table style=\"width:100%; border-collapse:collapse; margin:20px 0; border-radius:8px; overflow:hidden;\">\n        <tr style=\"background:#f9f5ff;\">\n          <td style=\"padding:12px 16px; border:1px solid #e9d5ff; font-weight:600; color:#6b48ff; width:35%;\">📅 Fecha</td>\n          <td style=\"padding:12px 16px; border:1px solid #e9d5ff; color:#374151;\">{{ $json.fecha }}</td>\n        </tr>\n        <tr>\n          <td style=\"padding:12px 16px; border:1px solid #e9d5ff; font-weight:600; color:#6b48ff;\">⏰ Hora</td>\n          <td style=\"padding:12px 16px; border:1px solid #e9d5ff; color:#374151;\">{{ $json.hora }}</td>\n        </tr>\n        <tr style=\"background:#f9f5ff;\">\n          <td style=\"padding:12px 16px; border:1px solid #e9d5ff; font-weight:600; color:#6b48ff;\">🏥 Servicio</td>\n          <td style=\"padding:12px 16px; border:1px solid #e9d5ff; color:#374151;\">{{ $json.servicio }}</td>\n        </tr>\n        <tr>\n          <td style=\"padding:12px 16px; border:1px solid #e9d5ff; font-weight:600; color:#6b48ff;\">📍 Modalidad</td>\n          <td style=\"padding:12px 16px; border:1px solid #e9d5ff; color:#374151;\">{{ $json.modalidad }}</td>\n        </tr>\n        {{ $json.link_meet ? '<tr style=\"background:#f9f5ff;\"><td style=\"padding:12px 16px; border:1px solid #e9d5ff; font-weight:600; color:#6b48ff;\">🔗 Meet</td><td style=\"padding:12px 16px; border:1px solid #e9d5ff;\"><a href=\"' + $json.link_meet + '\" style=\"color:#6b48ff; font-weight:600;\">Ingresar a la videollamada</a></td></tr>' : '' }}\n      </table>\n      \n      <!-- Warning box -->\n      <div style=\"background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:16px; margin:20px 0;\">\n        <p style=\"margin:0; font-size:14px; color:#92400e;\">⚠️ <strong>¿Necesitás cancelar o reprogramar?</strong><br>Por favor, hacelo con al menos 24 horas de anticipación a través de nuestra página web o respondiendo este email.</p>\n      </div>\n      \n      <p style=\"font-size:14px; color:#6b7280; margin-bottom:0;\">¡Muchas gracias y hasta mañana! 😊<br><strong style=\"color:#374151;\">Consultorio Dra. Amodeo</strong><br><span style=\"color:#9ca3af;\">Ginecología · Buenos Aires</span></p>\n    </div>\n    \n    <!-- Footer -->\n    <div style=\"background:#f9fafb; padding:16px 30px; border-top:1px solid #e5e7eb; text-align:center;\">\n      <p style=\"margin:0; font-size:12px; color:#9ca3af;\">Este es un mensaje automático. Si no solicitaste este turno, por favor ignoralo.</p>\n    </div>\n  </div>\n</body>\n</html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5280da5d-ab93-4544-9890-a0aa9e4aabc5",
+      "name": "Enviar Email Recordatorio",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        0
+      ],
+      "webhookId": "59b011bb-6256-4f54-a986-7dc3e9bd7ce4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fu9i9HmNZuVYztqC",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Cron 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Leer Turnos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Turnos": {
+      "main": [
+        [
+          {
+            "node": "Filtrar Turnos de Mañana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar Turnos de Mañana": {
+      "main": [
+        [
+          {
+            "node": "Enviar Email Recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "787f8559-2f22-4bd8-9558-c351d35edff7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a2d2ae8d86de21904a43dafe16ba88b2df1a335a1d72e6afe9b42825f0cc59c7"
+  },
+  "nodeGroups": [],
+  "id": "ZIio4ssQUaugBTd5",
+  "tags": []
+}

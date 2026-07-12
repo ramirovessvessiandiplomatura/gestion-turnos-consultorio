@@ -1,0 +1,336 @@
+{
+  "name": "🤖 Bot Telegram - AI Agent | Dra. Amodeo",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "db3c80ec-9256-4d9f-8ef0-f4e21ce9f9d5",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "dra-amodeo-bot-v2",
+      "credentials": {
+        "telegramApi": {
+          "id": "2lBKxWtvsknm6KW2",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text || '[El usuario envió un mensaje sin texto. Respondele amablemente que solo podés procesar mensajes de texto.]' }}",
+        "options": {}
+      },
+      "id": "4cdcc0b3-aef2-44d7-b623-12220e9a5387",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        288,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {
+          "maxOutputTokens": 2048,
+          "temperature": 0.7
+        }
+      },
+      "id": "eaa81f02-f0eb-45b8-a397-926d5d8cab07",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        112,
+        224
+      ],
+      "notesInFlow": false,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "4Sfbr6Ozn81QeqBK",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 10
+      },
+      "id": "579a2eff-e11e-49c4-a386-ad9dd473c92b",
+      "name": "Window Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        304,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://script.google.com/macros/s/AKfycbyrjObgqCOruDlzDBSjpPTQk6Ei6Ih5dDPoN0FTkWipeVGitZvSWCsMiMeNQ8RDv6ZJvA/exec",
+        "sendQuery": true,
+        "parametersQuery": {
+          "values": [
+            {
+              "name": "action",
+              "valueProvider": "fieldValue",
+              "value": "buscarPaciente"
+            },
+            {
+              "name": "dni"
+            }
+          ]
+        },
+        "placeholderDefinitions": {
+          "values": []
+        }
+      },
+      "id": "17ee8a6d-e58f-469e-b159-48f08f212629",
+      "name": "Tool: buscarPaciente",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        512,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://script.google.com/macros/s/AKfycbyrjObgqCOruDlzDBSjpPTQk6Ei6Ih5dDPoN0FTkWipeVGitZvSWCsMiMeNQ8RDv6ZJvA/exec",
+        "sendQuery": true,
+        "parametersQuery": {
+          "values": [
+            {
+              "name": "action",
+              "valueProvider": "fieldValue",
+              "value": "vincularTelegram"
+            },
+            {
+              "name": "dni"
+            },
+            {
+              "name": "password"
+            },
+            {
+              "name": "chat_id"
+            }
+          ]
+        },
+        "placeholderDefinitions": {
+          "values": []
+        }
+      },
+      "id": "8c0a3f3b-5c1b-4eea-b7df-177858567e74",
+      "name": "Tool: vincularTelegram",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        704,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://script.google.com/macros/s/AKfycbyrjObgqCOruDlzDBSjpPTQk6Ei6Ih5dDPoN0FTkWipeVGitZvSWCsMiMeNQ8RDv6ZJvA/exec",
+        "sendQuery": true,
+        "parametersQuery": {
+          "values": [
+            {
+              "name": "action",
+              "valueProvider": "fieldValue",
+              "value": "listarCitas"
+            },
+            {
+              "name": "dni"
+            }
+          ]
+        },
+        "placeholderDefinitions": {
+          "values": []
+        }
+      },
+      "id": "437c60f3-03f2-4567-a620-48dfd8294f01",
+      "name": "Tool: listarCitas",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        912,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://script.google.com/macros/s/AKfycbyrjObgqCOruDlzDBSjpPTQk6Ei6Ih5dDPoN0FTkWipeVGitZvSWCsMiMeNQ8RDv6ZJvA/exec",
+        "sendQuery": true,
+        "parametersQuery": {
+          "values": [
+            {
+              "name": "action",
+              "valueProvider": "fieldValue",
+              "value": "cancelarTurno"
+            },
+            {
+              "name": "id_turno"
+            },
+            {
+              "name": "dni"
+            }
+          ]
+        },
+        "placeholderDefinitions": {
+          "values": []
+        }
+      },
+      "id": "e96429fc-71a8-4fc0-9c87-9c2bae9dec6e",
+      "name": "Tool: cancelarTurno",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        1104,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "09e82c64-417c-4f63-8131-3a3a13c63bdb",
+      "name": "Enviar a Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        0
+      ],
+      "webhookId": "3d42a433-1f41-4291-9a0d-5a477b6c49d5",
+      "credentials": {
+        "telegramApi": {
+          "id": "2lBKxWtvsknm6KW2",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Enviar a Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: buscarPaciente": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: vincularTelegram": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: listarCitas": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: cancelarTurno": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "a72b7ff3-2875-4e82-9eb5-43bfd91cdcef",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a2d2ae8d86de21904a43dafe16ba88b2df1a335a1d72e6afe9b42825f0cc59c7"
+  },
+  "nodeGroups": [],
+  "id": "wruZp9a9vzRAmv3s",
+  "tags": []
+}
